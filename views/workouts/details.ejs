@@ -1,0 +1,52 @@
+<%# views/workouts/details.ejs : one workout with Edit and Delete buttons %>
+<%- include('../partials/header') %>
+
+<section class="page-banner">
+  <div class="container">
+    <a href="/workouts" class="back-link"><i class="bi bi-arrow-left"></i> All logs</a>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <span class="type-badge"><%= workout.type %></span>
+      <span class="intensity intensity-<%= (workout.intensity || 'Moderate').toLowerCase() %>"><%= workout.intensity %> intensity</span>
+    </div>
+    <h1 class="page-title mt-2"><%= workout.title %></h1>
+    <p class="page-sub"><i class="bi bi-calendar3"></i> <%= new Date(workout.date).toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) %></p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <% if (message) { %>
+      <div class="alert alert-volt alert-dismissible fade show"><i class="bi bi-check-circle-fill"></i> <%= message %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    <% } %>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="panel">
+          <h2 class="panel-title">Exercises</h2>
+          <% if (workout.exercises && workout.exercises.length) { %>
+            <ol class="exercise-list"><% workout.exercises.forEach(ex => { %><li><%= ex %></li><% }) %></ol>
+          <% } else { %><p class="text-muted mb-0">No exercises listed.</p><% } %>
+        </div>
+        <div class="panel mt-4">
+          <h2 class="panel-title">Notes</h2>
+          <p class="mb-0"><%= workout.notes || 'No notes.' %></p>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="panel">
+          <dl class="detail-stats">
+            <div><dt>Duration</dt><dd><%= workout.durationMinutes %> <small>min</small></dd></div>
+            <div><dt>Calories</dt><dd><%= workout.caloriesBurned || 0 %> <small>kcal</small></dd></div>
+            <div><dt>Exercises</dt><dd><%= (workout.exercises || []).length %></dd></div>
+          </dl>
+          <div class="d-grid gap-2 mt-3">
+            <a href="/workouts/edit/<%= workout._id %>" class="btn btn-dark"><i class="bi bi-pencil-square"></i> Edit</a>
+            <a href="/workouts/delete/<%= workout._id %>" class="btn btn-outline-danger"><i class="bi bi-trash3"></i> Delete</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

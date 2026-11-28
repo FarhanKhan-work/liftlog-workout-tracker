@@ -1,0 +1,82 @@
+<%# views/workouts/form.ejs : Create (mode "add") and Update (mode "edit") form %>
+<%- include('../partials/header') %>
+<%
+  const isEdit = mode === 'edit';
+  const action = isEdit ? '/workouts/edit/' + workout._id : '/workouts/add';
+  const backUrl = isEdit ? '/workouts/' + workout._id : '/workouts';
+  // date input needs yyyy-mm-dd
+  const d = workout.date ? new Date(workout.date) : null;
+  const dateValue = d && !isNaN(d) ? d.toISOString().slice(0, 10) : '';
+%>
+
+<section class="page-banner">
+  <div class="container">
+    <a href="<%= backUrl %>" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
+    <h1 class="page-title mt-2"><%= isEdit ? 'Edit Workout' : 'Log a Workout' %></h1>
+    <p class="page-sub">Fields marked * are required.</p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <% if (errors && errors.length) { %>
+          <div class="alert alert-danger"><strong>Please fix the following:</strong>
+            <ul class="mb-0 mt-1"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+        <% } %>
+
+        <form class="panel" method="POST" action="<%= action %>">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label for="title" class="form-label">Session name *</label>
+              <input type="text" class="form-control" id="title" name="title" maxlength="80" required value="<%= workout.title || '' %>" placeholder="e.g. Push Day">
+            </div>
+            <div class="col-md-4">
+              <label for="date" class="form-label">Date *</label>
+              <input type="date" class="form-control" id="date" name="date" required value="<%= dateValue %>">
+            </div>
+            <div class="col-md-4">
+              <label for="type" class="form-label">Type *</label>
+              <select class="form-select" id="type" name="type" required>
+                <option value="" disabled <%= !workout.type ? 'selected' : '' %>>Choose...</option>
+                <% types.forEach(t => { %><option value="<%= t %>" <%= workout.type === t ? 'selected' : '' %>><%= t %></option><% }) %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="durationMinutes" class="form-label">Duration (min) *</label>
+              <input type="number" class="form-control" id="durationMinutes" name="durationMinutes" min="1" max="600" required value="<%= workout.durationMinutes || '' %>">
+            </div>
+            <div class="col-md-4">
+              <label for="caloriesBurned" class="form-label">Calories burned</label>
+              <input type="number" class="form-control" id="caloriesBurned" name="caloriesBurned" min="0" value="<%= workout.caloriesBurned || '' %>">
+            </div>
+            <div class="col-12">
+              <label class="form-label d-block">Intensity</label>
+              <div class="btn-group" role="group">
+                <% intensities.forEach(level => { %>
+                  <input type="radio" class="btn-check" name="intensity" id="int-<%= level %>" value="<%= level %>" <%= (workout.intensity || 'Moderate') === level ? 'checked' : '' %>>
+                  <label class="btn btn-outline-dark" for="int-<%= level %>"><%= level %></label>
+                <% }) %>
+              </div>
+            </div>
+            <div class="col-12">
+              <label for="exercises" class="form-label">Exercises (one per line)</label>
+              <textarea class="form-control font-mono" id="exercises" name="exercises" rows="5" placeholder="Bench Press 4x8 @ 135 lb"><%= (workout.exercises || []).join('\n') %></textarea>
+            </div>
+            <div class="col-12">
+              <label for="notes" class="form-label">Notes</label>
+              <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500"><%= workout.notes || '' %></textarea>
+            </div>
+          </div>
+          <div class="d-flex gap-2 justify-content-end mt-4">
+            <a href="<%= backUrl %>" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-volt"><i class="bi bi-check2"></i> <%= isEdit ? 'Save Changes' : 'Save Workout' %></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

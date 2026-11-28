@@ -1,0 +1,20 @@
+<%# One workout as a directory card. Expects "w". Used on home and list pages. %>
+<article class="log-card type-<%= w.type.toLowerCase() %>">
+  <div class="log-card-date">
+    <span class="d-day"><%= String(new Date(w.date).getUTCDate()).padStart(2, '0') %></span>
+    <span class="d-month"><%= new Date(w.date).toLocaleDateString('en-CA', { month: 'short', timeZone: 'UTC' }) %></span>
+    <span class="d-year"><%= new Date(w.date).getUTCFullYear() %></span>
+  </div>
+  <div class="log-card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <span class="type-badge"><%= w.type %></span>
+      <span class="intensity intensity-<%= (w.intensity || 'Moderate').toLowerCase() %>"><%= w.intensity %></span>
+    </div>
+    <h3 class="log-card-title"><a href="/workouts/<%= w._id %>" class="stretched-link"><%= w.title %></a></h3>
+    <ul class="log-meta list-unstyled">
+      <li><i class="bi bi-stopwatch"></i> <%= w.durationMinutes %> min</li>
+      <li><i class="bi bi-fire"></i> <%= w.caloriesBurned || 0 %> kcal</li>
+      <li><i class="bi bi-list-check"></i> <%= (w.exercises || []).length %> exercises</li>
+    </ul>
+  </div>
+</article>

@@ -1,0 +1,32 @@
+<%# views/about.ejs %>
+<%- include('partials/header') %>
+
+<section class="page-banner">
+  <div class="container">
+    <p class="eyebrow">About</p>
+    <h1 class="page-title">Why LiftLog?</h1>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7"><div class="panel">
+        <h2 class="panel-title">The idea</h2>
+        <p class="mb-0">Most fitness apps bury your history behind feeds and paywalls. LiftLog keeps a clean, searchable record of every session so you can see what you did and plan what's next.</p>
+      </div></div>
+      <div class="col-lg-5"><div class="panel">
+        <h2 class="panel-title">Built with</h2>
+        <ul class="list-unstyled mb-0 tech-list">
+          <li><i class="bi bi-hdd-stack"></i> Node.js and Express</li>
+          <li><i class="bi bi-database"></i> MongoDB Atlas and Mongoose</li>
+          <li><i class="bi bi-filetype-html"></i> EJS templates</li>
+          <li><i class="bi bi-bootstrap"></i> Bootstrap 5 and custom CSS</li>
+          <li><i class="bi bi-cloud-check"></i> Hosted on Render</li>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

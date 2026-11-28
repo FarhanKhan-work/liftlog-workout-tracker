@@ -1,0 +1,70 @@
+<%# views/workouts/list.ejs : public directory of every workout document %>
+<%- include('../partials/header') %>
+
+<section class="page-banner">
+  <div class="container">
+    <p class="eyebrow">Directory</p>
+    <h1 class="page-title">Workout Logs</h1>
+    <p class="page-sub">Every session in the database. Click a card for details.</p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <% if (message) { %>
+      <div class="alert alert-volt alert-dismissible fade show"><i class="bi bi-check-circle-fill"></i> <%= message %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    <% } %>
+
+    <!-- Totals -->
+    <div class="summary-strip">
+      <div><span class="sum-num"><%= stats.sessions %></span><span class="sum-label">Sessions</span></div>
+      <div><span class="sum-num"><%= stats.minutes %></span><span class="sum-label">Total minutes</span></div>
+      <div><span class="sum-num"><%= stats.calories %></span><span class="sum-label">Calories burned</span></div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Filter panel (GET form) -->
+      <aside class="col-lg-3">
+        <form class="filter-panel" method="GET" action="/workouts">
+          <h2 class="filter-title"><i class="bi bi-funnel"></i> Filter</h2>
+          <label for="q" class="form-label">Search by name</label>
+          <input type="search" class="form-control mb-3" id="q" name="q" value="<%= query.q %>" placeholder="e.g. Push Day">
+
+          <label class="form-label d-block">Type</label>
+          <div class="type-chips mb-3">
+            <input type="radio" class="btn-check" name="type" id="type-all" value="" <%= !query.type ? 'checked' : '' %>>
+            <label class="chip" for="type-all">All</label>
+            <% types.forEach(t => { %>
+              <input type="radio" class="btn-check" name="type" id="type-<%= t %>" value="<%= t %>" <%= query.type === t ? 'checked' : '' %>>
+              <label class="chip" for="type-<%= t %>"><%= t %></label>
+            <% }) %>
+          </div>
+
+          <label for="sort" class="form-label">Sort by</label>
+          <select class="form-select mb-3" id="sort" name="sort">
+            <option value="newest" <%= query.sort === 'newest' ? 'selected' : '' %>>Newest first</option>
+            <option value="oldest" <%= query.sort === 'oldest' ? 'selected' : '' %>>Oldest first</option>
+            <option value="longest" <%= query.sort === 'longest' ? 'selected' : '' %>>Longest duration</option>
+            <option value="calories" <%= query.sort === 'calories' ? 'selected' : '' %>>Most calories</option>
+          </select>
+          <button class="btn btn-dark w-100" type="submit">Apply</button>
+          <a href="/workouts" class="btn btn-link w-100 mt-1">Clear filters</a>
+        </form>
+      </aside>
+
+      <!-- Results -->
+      <div class="col-lg-9">
+        <% if (workouts.length) { %>
+          <div class="row g-3">
+            <% workouts.forEach(w => { %><div class="col-md-6"><%- include('../partials/workoutCard', { w }) %></div><% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state"><i class="bi bi-search"></i><p>No workouts found.</p><a href="/workouts/add" class="btn btn-volt">Log a Workout</a></div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>
