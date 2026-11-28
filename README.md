@@ -1,11 +1,9 @@
 # LiftLog - Workout Logs
 
-Live site: https://liftlog-qkcs.onrender.com
 
 INFR 3120 Assignment 3
 Farhan Khan (100903829)
 
-Live site: RENDER\_LINK\_HERE
 
 ## What it is
 
@@ -39,7 +37,6 @@ workouts and everything is saved in MongoDB.
 ## Keeping the password safe
 
 The MongoDB username and password are in the .env file, which is in
-.gitignore so it never gets pushed to GitHub. On Render I added it as an
 environment variable instead.
 
 ## Sources
