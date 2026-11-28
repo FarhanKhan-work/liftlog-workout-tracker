@@ -1,5 +1,7 @@
 # LiftLog - Workout Logs
 
+Live site: https://liftlog-qkcs.onrender.com
+
 INFR 3120 Assignment 3
 Farhan Khan (100903829)
 
