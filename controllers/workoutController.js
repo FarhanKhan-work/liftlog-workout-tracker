@@ -1,20 +1,19 @@
-/*
- * controllers/workoutController.js
- * Create, Read, Update and Delete logic for workout logs.
- */
-const mongoose = require('mongoose');
+// controllers/workoutController.js
+// Handles all the CRUD logic for workouts
+
 const Workout = require('../models/workout');
-const { TYPES, INTENSITIES } = require('../models/workout');
 
-// Success messages shown after a redirect (?msg=added etc.)
-const MESSAGES = {
-  added: 'Workout logged. Nice work.',
-  updated: 'Workout updated.',
-  deleted: 'Workout deleted.'
-};
+const types = ['Strength', 'Cardio', 'HIIT', 'Mobility', 'Sports', 'Other'];
+const intensities = ['Low', 'Moderate', 'High'];
 
-// Convert the form body into an object for Mongoose
-function formToWorkout(body) {
+// takes the form data and turns it into a workout object
+// exercises come in as one big text box, so we split it by line
+function getFormData(body) {
+  let exercises = [];
+  if (body.exercises) {
+    exercises = body.exercises.split('\n').map(e => e.trim()).filter(e => e !== '');
+  }
+
   return {
     title: body.title,
     date: body.date,
@@ -22,158 +21,151 @@ function formToWorkout(body) {
     durationMinutes: body.durationMinutes,
     intensity: body.intensity,
     caloriesBurned: body.caloriesBurned || 0,
-    // textarea: one exercise per line, blank lines removed
-    exercises: (body.exercises || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    exercises: exercises,
     notes: body.notes
   };
 }
 
-// Readable messages from a Mongoose ValidationError, or null
-function validationErrors(err) {
-  if (err.name !== 'ValidationError') return null;
-  return Object.values(err.errors).map(e =>
-    e.name === 'CastError' ? e.path + ' has an invalid value' : e.message
-  );
-}
-
-// Returns the workout, or null if the id is invalid or not found
-async function findWorkout(id) {
-  if (!mongoose.isValidObjectId(id)) return null;
-  return Workout.findById(id).lean();
-}
-
-function notFound(res) {
-  return res.status(404).render('error', {
-    title: 'Workout Not Found',
-    status: 404,
-    message: 'That workout does not exist or was already deleted.'
-  });
-}
-
-// Shared data for the add/edit form
-function renderForm(res, status, mode, workout, errors) {
-  res.status(status).render('workouts/form', {
-    title: mode === 'edit' ? 'Edit Workout' : 'Log a Workout',
-    mode, workout, errors, types: TYPES, intensities: INTENSITIES
-  });
-}
-
-/* ---------- READ ---------- */
-
-// GET /workouts : every document, with optional filter/search/sort
+// ---------- READ: show all workouts ----------
 exports.list = async (req, res, next) => {
   try {
-    const { type, q, sort } = req.query;
-    const filter = {};
-    if (type && TYPES.includes(type)) filter.type = type;
-    if (q) filter.title = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+    // build the filter from the search box and type buttons
+    let filter = {};
+    if (req.query.type) {
+      filter.type = req.query.type;
+    }
+    if (req.query.q) {
+      filter.title = { $regex: req.query.q, $options: 'i' }; // i = ignore case
+    }
 
-    const sortBy = {
-      newest: { date: -1 },
-      oldest: { date: 1 },
-      longest: { durationMinutes: -1 },
-      calories: { caloriesBurned: -1 }
-    }[sort] || { date: -1 };
+    // pick how to sort (-1 = biggest/newest first)
+    let sortBy = { date: -1 };
+    if (req.query.sort === 'oldest') sortBy = { date: 1 };
+    if (req.query.sort === 'longest') sortBy = { durationMinutes: -1 };
+    if (req.query.sort === 'calories') sortBy = { caloriesBurned: -1 };
 
-    const workouts = await Workout.find(filter).sort(sortBy).lean();
+    const workouts = await Workout.find(filter).sort(sortBy);
 
-    // Totals shown above the list
-    const stats = { sessions: workouts.length, minutes: 0, calories: 0 };
-    workouts.forEach(w => {
-      stats.minutes += w.durationMinutes || 0;
-      stats.calories += w.caloriesBurned || 0;
-    });
+    // add up totals for the summary bar
+    let totalMinutes = 0;
+    let totalCalories = 0;
+    for (let w of workouts) {
+      totalMinutes += w.durationMinutes;
+      totalCalories += w.caloriesBurned || 0;
+    }
+
+    // success message after add/edit/delete (comes from ?msg= in the URL)
+    let message = null;
+    if (req.query.msg === 'deleted') message = 'Workout deleted.';
 
     res.render('workouts/list', {
       title: 'Workout Logs',
-      workouts, stats, types: TYPES,
-      query: { type: type || '', q: q || '', sort: sort || 'newest' },
-      message: MESSAGES[req.query.msg]
+      workouts: workouts,
+      stats: { sessions: workouts.length, minutes: totalMinutes, calories: totalCalories },
+      types: types,
+      query: { type: req.query.type || '', q: req.query.q || '', sort: req.query.sort || 'newest' },
+      message: message
     });
   } catch (err) {
     next(err);
   }
 };
 
-// GET /workouts/:id
+// ---------- READ: show one workout ----------
 exports.details = async (req, res, next) => {
   try {
-    const workout = await findWorkout(req.params.id);
-    if (!workout) return notFound(res);
-    res.render('workouts/details', { title: workout.title, workout, message: MESSAGES[req.query.msg] });
+    const workout = await Workout.findById(req.params.id);
+    if (!workout) {
+      return res.status(404).render('error', { title: 'Not Found', status: 404, message: 'Workout not found.' });
+    }
+
+    let message = null;
+    if (req.query.msg === 'added') message = 'Workout logged. Nice work.';
+    if (req.query.msg === 'updated') message = 'Workout updated.';
+
+    res.render('workouts/details', { title: workout.title, workout: workout, message: message });
   } catch (err) {
-    next(err);
+    next(err); // bad id format ends up here
   }
 };
 
-/* ---------- CREATE ---------- */
-
-// GET /workouts/add
+// ---------- CREATE: show empty form ----------
 exports.showAdd = (req, res) => {
-  renderForm(res, 200, 'add', { date: new Date(), intensity: 'Moderate', exercises: [] }, null);
+  res.render('workouts/form', {
+    title: 'Log a Workout',
+    mode: 'add',
+    workout: { date: new Date(), intensity: 'Moderate', exercises: [] },
+    types: types,
+    intensities: intensities,
+    errors: null
+  });
 };
 
-// POST /workouts/add
-exports.create = async (req, res, next) => {
-  const data = formToWorkout(req.body);
+// ---------- CREATE: save new workout ----------
+exports.create = async (req, res) => {
+  const data = getFormData(req.body);
   try {
-    const saved = await Workout.create(data);
-    res.redirect('/workouts/' + saved._id + '?msg=added');
+    const newWorkout = await Workout.create(data);
+    res.redirect('/workouts/' + newWorkout._id + '?msg=added');
   } catch (err) {
-    const errors = validationErrors(err);
-    if (!errors) return next(err);
-    renderForm(res, 400, 'add', data, errors); // show form again with errors
+    // validation failed, show the form again with the errors
+    const errors = Object.values(err.errors || {}).map(e => e.message);
+    res.status(400).render('workouts/form', {
+      title: 'Log a Workout', mode: 'add', workout: data,
+      types: types, intensities: intensities, errors: errors
+    });
   }
 };
 
-/* ---------- UPDATE ---------- */
-
-// GET /workouts/edit/:id
+// ---------- UPDATE: show form with current values ----------
 exports.showEdit = async (req, res, next) => {
   try {
-    const workout = await findWorkout(req.params.id);
-    if (!workout) return notFound(res);
-    renderForm(res, 200, 'edit', workout, null);
+    const workout = await Workout.findById(req.params.id);
+    if (!workout) {
+      return res.status(404).render('error', { title: 'Not Found', status: 404, message: 'Workout not found.' });
+    }
+    res.render('workouts/form', {
+      title: 'Edit Workout', mode: 'edit', workout: workout,
+      types: types, intensities: intensities, errors: null
+    });
   } catch (err) {
     next(err);
   }
 };
 
-// POST /workouts/edit/:id
-exports.update = async (req, res, next) => {
-  const data = formToWorkout(req.body);
+// ---------- UPDATE: save changes ----------
+exports.update = async (req, res) => {
+  const data = getFormData(req.body);
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const updated = await Workout.findByIdAndUpdate(req.params.id, data, {
-      new: true,
-      runValidators: true // apply schema rules on update too
-    });
-    if (!updated) return notFound(res);
-    res.redirect('/workouts/' + updated._id + '?msg=updated');
+    // runValidators makes Mongoose check the schema rules on update too
+    await Workout.findByIdAndUpdate(req.params.id, data, { runValidators: true });
+    res.redirect('/workouts/' + req.params.id + '?msg=updated');
   } catch (err) {
-    const errors = validationErrors(err);
-    if (!errors) return next(err);
-    renderForm(res, 400, 'edit', { ...data, _id: req.params.id }, errors);
+    const errors = Object.values(err.errors || {}).map(e => e.message);
+    data._id = req.params.id;
+    res.status(400).render('workouts/form', {
+      title: 'Edit Workout', mode: 'edit', workout: data,
+      types: types, intensities: intensities, errors: errors
+    });
   }
 };
 
-/* ---------- DELETE ---------- */
-
-// GET /workouts/delete/:id : confirmation page
+// ---------- DELETE: show "are you sure?" page ----------
 exports.confirmDelete = async (req, res, next) => {
   try {
-    const workout = await findWorkout(req.params.id);
-    if (!workout) return notFound(res);
-    res.render('workouts/delete', { title: 'Delete Workout', workout });
+    const workout = await Workout.findById(req.params.id);
+    if (!workout) {
+      return res.status(404).render('error', { title: 'Not Found', status: 404, message: 'Workout not found.' });
+    }
+    res.render('workouts/delete', { title: 'Delete Workout', workout: workout });
   } catch (err) {
     next(err);
   }
 };
 
-// POST /workouts/delete/:id : remove after the user confirmed
+// ---------- DELETE: actually delete it ----------
 exports.remove = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
     await Workout.findByIdAndDelete(req.params.id);
     res.redirect('/workouts?msg=deleted');
   } catch (err) {
