@@ -1,32 +1,36 @@
 /*
  * routes/workouts.js
  * Maps /workouts URLs to controller functions.
+ * requireLogin = only logged in users (Google/GitHub) can do this.
  *
- *   GET  /workouts             Read    list all logs (public page)
- *   GET  /workouts/add         Create  show form
- *   POST /workouts/add         Create  save
- *   GET  /workouts/edit/:id    Update  show form
- *   POST /workouts/edit/:id    Update  save
- *   GET  /workouts/delete/:id  Delete  confirmation page
- *   POST /workouts/delete/:id  Delete  remove
- *   GET  /workouts/:id         Read    one log
+ *   GET  /workouts             Read    public
+ *   GET  /workouts/add         Create  login required
+ *   POST /workouts/add         Create  login required
+ *   GET  /workouts/edit/:id    Update  login required
+ *   POST /workouts/edit/:id    Update  login required
+ *   GET  /workouts/delete/:id  Delete  login required
+ *   POST /workouts/delete/:id  Delete  login required
+ *   GET  /workouts/:id         Read    public
  */
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/workoutController');
+const requireLogin = require('../middleware/auth');
 
+// Public
 router.get('/', ctrl.list);
 
-router.get('/add', ctrl.showAdd);
-router.post('/add', ctrl.create);
+// Logged in only
+router.get('/add', requireLogin, ctrl.showAdd);
+router.post('/add', requireLogin, ctrl.create);
 
-router.get('/edit/:id', ctrl.showEdit);
-router.post('/edit/:id', ctrl.update);
+router.get('/edit/:id', requireLogin, ctrl.showEdit);
+router.post('/edit/:id', requireLogin, ctrl.update);
 
-router.get('/delete/:id', ctrl.confirmDelete);
-router.post('/delete/:id', ctrl.remove);
+router.get('/delete/:id', requireLogin, ctrl.confirmDelete);
+router.post('/delete/:id', requireLogin, ctrl.remove);
 
-// Must be last so "add", "edit", "delete" are not treated as an id
+// Public. Must be last so "add", "edit", "delete" are not treated as an id
 router.get('/:id', ctrl.details);
 
 module.exports = router;

@@ -34,7 +34,19 @@
         <li class="nav-item"><a class="nav-link <%= currentPath === '/' ? 'active' : '' %>" href="/">Home</a></li>
         <li class="nav-item"><a class="nav-link <%= currentPath.startsWith('/workouts') && currentPath !== '/workouts/add' ? 'active' : '' %>" href="/workouts">Workout Logs</a></li>
         <li class="nav-item"><a class="nav-link <%= currentPath === '/about' ? 'active' : '' %>" href="/about">About</a></li>
-        <li class="nav-item ms-lg-2"><a class="btn btn-volt" href="/workouts/add"><i class="bi bi-plus-lg"></i> Log Workout</a></li>
+
+        <% if (user) { %>
+          <!-- Logged in: show add button, who you are, and logout -->
+          <li class="nav-item ms-lg-2"><a class="btn btn-volt" href="/workouts/add"><i class="bi bi-plus-lg"></i> Log Workout</a></li>
+          <li class="nav-item nav-user ms-lg-2">
+            <% if (user.avatar) { %><img src="<%= user.avatar %>" alt="" class="nav-avatar" referrerpolicy="no-referrer"><% } %>
+            <span class="nav-name"><%= user.displayName %></span>
+            <a class="nav-link nav-logout" href="/logout" title="Log out"><i class="bi bi-box-arrow-right"></i> Logout</a>
+          </li>
+        <% } else { %>
+          <!-- Logged out: just a login button -->
+          <li class="nav-item ms-lg-2"><a class="btn btn-volt" href="/login"><i class="bi bi-person"></i> Log In</a></li>
+        <% } %>
       </ul>
     </div>
   </div>
